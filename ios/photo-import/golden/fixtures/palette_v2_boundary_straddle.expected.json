@@ -1,0 +1,121 @@
+{
+  "fixture": "boundary_straddle",
+  "why": "一片平坦色正好横跨桶边界，~50/50 落进相邻两桶，另有一个计数更低但集中的次色。用来固定「相邻桶翻转」这一档的行为：不论哪边赢，结果都在一个桶之内，视觉等价。",
+  "algorithm_version": 2,
+  "buffer": {
+    "width": 64,
+    "height": 48,
+    "bytes_per_pixel": 4
+  },
+  "buffer_sha256": "df7417dfb5c6ac4b0bd1b101d059e688e88f7a9cc4ac0cdf8bfe6977f1915e76",
+  "generated_from": "specs/specs.json + make_buffers.py 参考实现",
+  "human_verified": false,
+  "_freeze_note": "把 Swift 实现跑一遍这份 .bin，逐字段对上之后再把 human_verified 改成 true。对不上说明两份实现有一份错了 —— 那就是你要找的东西，不要改期望值绕过它。",
+  "result": {
+    "occupied_buckets": 95,
+    "top_buckets_by_count": [
+      {
+        "bucket5": [
+          24,
+          15,
+          7
+        ],
+        "bucket_index": 25063,
+        "count": 1200,
+        "neighborhood_sum": 2380,
+        "center_hex": "#C47C3C"
+      },
+      {
+        "bucket5": [
+          25,
+          15,
+          7
+        ],
+        "bucket_index": 26087,
+        "count": 1180,
+        "neighborhood_sum": 2380,
+        "center_hex": "#CC7C3C"
+      },
+      {
+        "bucket5": [
+          5,
+          9,
+          22
+        ],
+        "bucket_index": 5430,
+        "count": 600,
+        "neighborhood_sum": 600,
+        "center_hex": "#2C4CB4"
+      },
+      {
+        "bucket5": [
+          0,
+          1,
+          13
+        ],
+        "bucket_index": 45,
+        "count": 1,
+        "neighborhood_sum": 1,
+        "center_hex": "#040C6C"
+      },
+      {
+        "bucket5": [
+          0,
+          5,
+          0
+        ],
+        "bucket_index": 160,
+        "count": 1,
+        "neighborhood_sum": 1,
+        "center_hex": "#042C04"
+      }
+    ],
+    "plain_argmax": {
+      "bucket5": [
+        24,
+        15,
+        7
+      ],
+      "bucket_index": 25063,
+      "center_hex": "#C47C3C"
+    },
+    "neighborhood_argmax": {
+      "bucket5": [
+        24,
+        15,
+        7
+      ],
+      "bucket_index": 25063,
+      "neighborhood_sum": 2380
+    },
+    "plain_equals_neighborhood": true,
+    "top_two_count_margin": 20,
+    "tiers_derivation": "PLACEHOLDER-hsl-v0",
+    "palette": {
+      "midtone": {
+        "rgb": [
+          196,
+          124,
+          60
+        ],
+        "hex": "#C47C3C"
+      },
+      "highlight": {
+        "rgb": [
+          217,
+          170,
+          128
+        ],
+        "hex": "#D9AA80"
+      },
+      "shadow": {
+        "rgb": [
+          108,
+          68,
+          33
+        ],
+        "hex": "#6C4421"
+      }
+    }
+  }
+}

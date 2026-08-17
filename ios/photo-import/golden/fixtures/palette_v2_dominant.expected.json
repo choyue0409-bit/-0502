@@ -1,0 +1,121 @@
+{
+  "fixture": "dominant",
+  "why": "健全性样本。主色明确，plain 和 neighborhood 必须给同一个答案。只有这一类通过不能说明任何事。",
+  "algorithm_version": 2,
+  "buffer": {
+    "width": 64,
+    "height": 48,
+    "bytes_per_pixel": 4
+  },
+  "buffer_sha256": "eff6d70f599e6af50e8b4b4a93b3eecb0dc8478be0ea8810ecd2c7ee4340b638",
+  "generated_from": "specs/specs.json + make_buffers.py 参考实现",
+  "human_verified": false,
+  "_freeze_note": "把 Swift 实现跑一遍这份 .bin，逐字段对上之后再把 human_verified 改成 true。对不上说明两份实现有一份错了 —— 那就是你要找的东西，不要改期望值绕过它。",
+  "result": {
+    "occupied_buckets": 254,
+    "top_buckets_by_count": [
+      {
+        "bucket5": [
+          24,
+          15,
+          7
+        ],
+        "bucket_index": 25063,
+        "count": 2200,
+        "neighborhood_sum": 2200,
+        "center_hex": "#C47C3C"
+      },
+      {
+        "bucket5": [
+          3,
+          2,
+          2
+        ],
+        "bucket_index": 3138,
+        "count": 620,
+        "neighborhood_sum": 620,
+        "center_hex": "#1C1414"
+      },
+      {
+        "bucket5": [
+          0,
+          3,
+          11
+        ],
+        "bucket_index": 107,
+        "count": 1,
+        "neighborhood_sum": 1,
+        "center_hex": "#041C5C"
+      },
+      {
+        "bucket5": [
+          0,
+          3,
+          17
+        ],
+        "bucket_index": 113,
+        "count": 1,
+        "neighborhood_sum": 1,
+        "center_hex": "#041C8C"
+      },
+      {
+        "bucket5": [
+          0,
+          4,
+          31
+        ],
+        "bucket_index": 159,
+        "count": 1,
+        "neighborhood_sum": 1,
+        "center_hex": "#0424FC"
+      }
+    ],
+    "plain_argmax": {
+      "bucket5": [
+        24,
+        15,
+        7
+      ],
+      "bucket_index": 25063,
+      "center_hex": "#C47C3C"
+    },
+    "neighborhood_argmax": {
+      "bucket5": [
+        24,
+        15,
+        7
+      ],
+      "bucket_index": 25063,
+      "neighborhood_sum": 2200
+    },
+    "plain_equals_neighborhood": true,
+    "top_two_count_margin": 1580,
+    "tiers_derivation": "PLACEHOLDER-hsl-v0",
+    "palette": {
+      "midtone": {
+        "rgb": [
+          196,
+          124,
+          60
+        ],
+        "hex": "#C47C3C"
+      },
+      "highlight": {
+        "rgb": [
+          217,
+          170,
+          128
+        ],
+        "hex": "#D9AA80"
+      },
+      "shadow": {
+        "rgb": [
+          108,
+          68,
+          33
+        ],
+        "hex": "#6C4421"
+      }
+    }
+  }
+}
