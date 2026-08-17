@@ -1,0 +1,96 @@
+{
+  "algorithm_version": 2,
+  "_comment": [
+    "这个文件是 fixture 的唯一真源。.bin 是它的确定性产物，不要手改 .bin。",
+    "改算法时：新增一份 v3 spec，旧的 v2 spec 和 v2 fixture 保留不删 —— 记录里有",
+    "v1/v2 的持久化调色板，golden 是「当年是怎么上色的」的唯一凭证。",
+    "buffer 几何跟着版本走：v1 是 50x50 拉伸，v2 是 ImageIO 缩略图原生尺寸不拉伸。"
+  ],
+  "buffer": {
+    "width": 64,
+    "height": 48,
+    "bytes_per_pixel": 4,
+    "layout": "RGBX (noneSkipLast)，第 4 字节写 255 但实现必须忽略它",
+    "note": [
+      "64x48 = 3072 px，刻意取在生产采样量的下界之下。生产按短边 64 约束",
+      "（MaxPixelSize = ceil(64 * 长边/短边)，无 cap），4:3 得 85x64 = 5440 px，",
+      "全景 6:1 得 384x64 = 24576 px，即采样量恒 >= 4096。",
+      "近似平局在采样量最小时最脆弱，所以 fixture 故意测在偏保守的一端。",
+      "分桶与邻域求和都只看颜色空间，与来源几何和像素顺序无关。"
+    ]
+  },
+  "algorithm": {
+    "bucket_bits": 5,
+    "bucket_op": "v >> 3（不是 round(v/8)；fixture 的 within-bucket jitter 会抓这个 bug）",
+    "neighborhood_radius": 1,
+    "neighborhood_note": "3x3x3 求和在颜色空间做，与像素空间顺序无关；边界钳位不环绕",
+    "center_restriction": "只有 count > 0 的桶可以作为邻域中心，否则可能返回图里根本不存在的颜色",
+    "tie_break": "计数相等时取线性桶索引 (r5<<10)|(g5<<5)|b5 最小的那个",
+    "histogram_storage": "必须用 [Int32] 定长 32768 数组按索引序遍历，不能用 Dictionary —— 见 README"
+  },
+  "fixtures": [
+    {
+      "name": "dominant",
+      "why": "健全性样本。主色明确，plain 和 neighborhood 必须给同一个答案。只有这一类通过不能说明任何事。",
+      "seed": 1,
+      "regions": [
+        { "label": "暖光舞台主色", "rgb": [198, 120, 60], "count": 2200 },
+        { "label": "暗背景",       "rgb": [26, 20, 18],   "count": 620 }
+      ],
+      "noise": { "count": 252 },
+      "asserts": {
+        "plain_equals_neighborhood": true,
+        "winner_bucket5": [24, 15, 7]
+      }
+    },
+    {
+      "name": "near_tie_distant",
+      "why": "两个颜色空间上相距很远的桶，计数只差 2。旧实现在这里是抛硬币 —— 用 Dictionary 存直方图时同一份输入在不同进程里会给不同答案。这个 fixture 把 tie-break 钉死。",
+      "seed": 2,
+      "regions": [
+        { "label": "暖光洗光", "rgb": [198, 120, 60], "count": 1500 },
+        { "label": "冷光洗光", "rgb": [44, 76, 182],  "count": 1498 }
+      ],
+      "noise": { "count": 74 },
+      "asserts": {
+        "plain_equals_neighborhood": true,
+        "winner_bucket5": [24, 15, 7],
+        "runner_up_margin_at_most": 5
+      }
+    },
+    {
+      "name": "boundary_straddle",
+      "why": "一片平坦色正好横跨桶边界，~50/50 落进相邻两桶，另有一个计数更低但集中的次色。用来固定「相邻桶翻转」这一档的行为：不论哪边赢，结果都在一个桶之内，视觉等价。",
+      "seed": 3,
+      "regions": [
+        { "label": "暖色，边界左侧", "rgb": [198, 120, 60], "count": 1200 },
+        { "label": "暖色，边界右侧", "rgb": [206, 120, 60], "count": 1180 },
+        { "label": "冷色次色",       "rgb": [44, 76, 182],  "count": 600 }
+      ],
+      "noise": { "count": 92 },
+      "asserts": {
+        "winner_within_one_bucket_of": [24, 15, 7]
+      }
+    },
+    {
+      "name": "spread_vs_concentrated",
+      "why": "**这是四份里唯一真正检验 3x3x3 邻域求和的样本。** 主色区被自然噪点摊在 6 个相邻桶上（每桶 340），次色区集中在单桶（800）。plain argmax 会选次色（800 > 340），邻域求和会选主色区（2040 > 800）。plain 和 neighborhood 必须给出不同答案 —— 如果它们相同，说明邻域求和没生效或被写错了。",
+      "seed": 4,
+      "regions": [
+        { "label": "暖色主区 a", "rgb": [198, 120, 60], "count": 340 },
+        { "label": "暖色主区 b", "rgb": [206, 120, 60], "count": 340 },
+        { "label": "暖色主区 c", "rgb": [198, 128, 60], "count": 340 },
+        { "label": "暖色主区 d", "rgb": [206, 128, 60], "count": 340 },
+        { "label": "暖色主区 e", "rgb": [198, 120, 68], "count": 340 },
+        { "label": "暖色主区 f", "rgb": [206, 120, 68], "count": 340 },
+        { "label": "冷色集中次区", "rgb": [44, 76, 182], "count": 800 }
+      ],
+      "noise": { "count": 232 },
+      "asserts": {
+        "plain_equals_neighborhood": false,
+        "plain_winner_bucket5": [5, 9, 22],
+        "winner_bucket5": [24, 15, 7]
+      }
+    }
+  ]
+}

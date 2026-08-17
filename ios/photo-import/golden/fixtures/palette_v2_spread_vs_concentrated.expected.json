@@ -1,0 +1,121 @@
+{
+  "fixture": "spread_vs_concentrated",
+  "why": "**这是四份里唯一真正检验 3x3x3 邻域求和的样本。** 主色区被自然噪点摊在 6 个相邻桶上（每桶 340），次色区集中在单桶（800）。plain argmax 会选次色（800 > 340），邻域求和会选主色区（2040 > 800）。plain 和 neighborhood 必须给出不同答案 —— 如果它们相同，说明邻域求和没生效或被写错了。",
+  "algorithm_version": 2,
+  "buffer": {
+    "width": 64,
+    "height": 48,
+    "bytes_per_pixel": 4
+  },
+  "buffer_sha256": "eca5edcc97e454b6ad16efecc42bec3765100889ae1140c62fa662a7673ec3b5",
+  "generated_from": "specs/specs.json + make_buffers.py 参考实现",
+  "human_verified": false,
+  "_freeze_note": "把 Swift 实现跑一遍这份 .bin，逐字段对上之后再把 human_verified 改成 true。对不上说明两份实现有一份错了 —— 那就是你要找的东西，不要改期望值绕过它。",
+  "result": {
+    "occupied_buckets": 238,
+    "top_buckets_by_count": [
+      {
+        "bucket5": [
+          5,
+          9,
+          22
+        ],
+        "bucket_index": 5430,
+        "count": 800,
+        "neighborhood_sum": 800,
+        "center_hex": "#2C4CB4"
+      },
+      {
+        "bucket5": [
+          24,
+          15,
+          7
+        ],
+        "bucket_index": 25063,
+        "count": 340,
+        "neighborhood_sum": 2040,
+        "center_hex": "#C47C3C"
+      },
+      {
+        "bucket5": [
+          24,
+          15,
+          8
+        ],
+        "bucket_index": 25064,
+        "count": 340,
+        "neighborhood_sum": 2040,
+        "center_hex": "#C47C44"
+      },
+      {
+        "bucket5": [
+          24,
+          16,
+          7
+        ],
+        "bucket_index": 25095,
+        "count": 340,
+        "neighborhood_sum": 2040,
+        "center_hex": "#C4843C"
+      },
+      {
+        "bucket5": [
+          25,
+          15,
+          7
+        ],
+        "bucket_index": 26087,
+        "count": 340,
+        "neighborhood_sum": 2040,
+        "center_hex": "#CC7C3C"
+      }
+    ],
+    "plain_argmax": {
+      "bucket5": [
+        5,
+        9,
+        22
+      ],
+      "bucket_index": 5430,
+      "center_hex": "#2C4CB4"
+    },
+    "neighborhood_argmax": {
+      "bucket5": [
+        24,
+        15,
+        7
+      ],
+      "bucket_index": 25063,
+      "neighborhood_sum": 2040
+    },
+    "plain_equals_neighborhood": false,
+    "top_two_count_margin": 460,
+    "tiers_derivation": "PLACEHOLDER-hsl-v0",
+    "palette": {
+      "midtone": {
+        "rgb": [
+          196,
+          124,
+          60
+        ],
+        "hex": "#C47C3C"
+      },
+      "highlight": {
+        "rgb": [
+          217,
+          170,
+          128
+        ],
+        "hex": "#D9AA80"
+      },
+      "shadow": {
+        "rgb": [
+          108,
+          68,
+          33
+        ],
+        "hex": "#6C4421"
+      }
+    }
+  }
+}
