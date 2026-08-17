@@ -21,7 +21,7 @@
 |---|---|
 | 1 | 原生唯一取色实现。web 侧不再取色，由原生传三个 hex 过去 |
 | 2 | 调色板作为记录字段**持久化**并作为 CKRecord 字段**同步**，附算法版本号。改算法不追溯性重上色 |
-| 3 | 每张照片都存调色板（不只第一张），首图被删/重排时无需重读文件 |
+| 3 | 每张**照片**存自己的 palette（视频行为 null）。但它**不是 Hero 的输入**——见第 3.5 节，那里的规则优先 |
 | 4 | 全屏单张查看器**整体原生化**（它同时要捏合、Live 播放、HEIC 解码） |
 | 5 | Live Photo **只在全屏播**，网格与 hero 只显示静止帧 + LIVE 角标 |
 | 6 | `display` 是**缓存不是数据**：放 `Caches/`，惰性生成，LRU 上限 |
@@ -150,6 +150,84 @@ SDR base 高光被刻意压过，对混合素材更稳。
 
 ---
 
+## 3.5 Hero palette 的写入规则（优先于其他一切描述）
+
+**只有照片能取色。视频永远不产生 palette。** 因此规格里所有「首张 / 第一张」一律指
+**第一张照片**，视频不计入这个计数。
+
+数据模型——两者**没有依赖关系**：
+
+```
+Show.heroPalette                 三个 hex，渲染 hero 渐变的唯一来源
+Show.heroPaletteAlgoVersion
+Show.heroPaletteSourceMediaId?   可空，且允许悬空 ← 不要加外键约束 / 级联删除
+Media.palette?                   每张照片自己的；视频为 null；纯信息，不是 Hero 的输入
+```
+
+`heroPalette` 的**唯一**写入时机：
+
+> 该场的**照片数**（视频不计）从 0 变为 ≥1 的那一刻，取新增批次里排序最靠前的那张照片。
+
+其余情况一律不写。逐 case 展开：
+
+| 情形 | heroPalette |
+|---|---|
+| 空场 → 导入若干视频 | 不写，用默认调色板常量（见下） |
+| 空场 → 一次选中 [视频, 照片A, 照片B] | 取**照片A**（第一张照片，不是第一个媒体项） |
+| 只有视频的场 → 之后导入第一张照片 | **写**（照片数 0→1），默认色被真实色替换 |
+| 已有照片的场 → 继续导入任何东西 | 不写 |
+| 删除部分照片（含删掉当初的来源照片） | 不写，保留旧色 |
+| 照片全删只剩视频 | 不写，保留旧色 |
+| 全部删光 | 不写，保留旧色 |
+| 全部删光 → 再导入第一张照片 | **写**（照片数 0→1） |
+
+`SourceMediaId` 悬空是**特性不是 bug**：它记录来源却不产生依赖。
+
+**只有视频的场需要一个明确定义的默认调色板常量**，不是「无」——hero 渐变总要渲染。
+之后来了第一张照片会替换掉它，这是 Hero 在已有内容之后发生变化的唯一场景，
+属于「默认色 → 真实色」的改善而非身份变更，但要作为明示决策而非意外。
+
+### 现有记录的迁移（在切换到原生取色**之前**做）
+
+现有记录没存过 palette，补算会改变老记录的 Hero 色，违反「票根视觉身份」。
+所以先跑一次性脚本，**把当前 web 算出的颜色快照成 v1 palette 写进记录**。
+之后老记录永久冻结在 v1，新记录走 v2，任何算法演进都不回溯。
+这一步不改变任何显示结果，零风险，可与探针 / golden 并行，且它让后面每一步都可回退。
+
+---
+
+## 3.6 视频（规格空白，需单独定案）
+
+原三问只覆盖照片 + Live Photo，视频是后加入链路的，以下是已定与待定的分界。
+
+**已定**：视频不参与取色。见 3.5。
+
+**抽帧的两个用途必须分开对待——同一个 API，一个必须做一个禁止做**：
+
+| 用途 | 裁决 |
+|---|---|
+| 生成 thumb（网格要显示视频） | **必须做**，`AVAssetImageGenerator` |
+| 取色 | **禁止**，视频不产生 palette |
+
+不要因为「既然抽了帧，顺手取个色」把两者合并。
+
+thumb 抽帧**不要取 t=0**：大量视频开头是黑场或淡入，会得到全黑缩略图。
+取 t≈0.5s 或第一个 keyframe，并处理短于 0.5s 的视频（退回 t=0）。
+`requestedTimeToleranceBefore/After` 设宽一点可以显著加快。
+
+**待定**：
+
+- PHPicker filter 要改成 `.any(of: [.images, .videos])`，`.current` 同样关键
+  （避免 HEVC 被转码成 H.264）。
+- **存储量级要重算。** 第 5 节的基准是 600 张 × ~2MB。一条 30s 1080p ≈ 50MB，
+  4K ≈ 150MB；混进 10 条 4K 就 1.5GB，比整个 original 层还大。
+  CloudKit 档位的算术必须重做，视频可能需要自己的档位。
+- 三层派生模型对视频不成立：没有 `display.jpg`，全屏直接播原件。
+- 全屏用 `AVPlayerViewController`。四种类型（HEIC / 普通图 / Live Photo / 视频）
+  只有原生层能统一处理——这条加强了「全屏原生化」的决定。
+
+---
+
 ## 4. Live Photo
 
 ### 取数据
@@ -202,7 +280,46 @@ Caches 驱逐、换设备、用户关掉 Live 归档，三种情况都会留下�
 
 ## 5. 存储与同步
 
-基准：30 场 × 20 张 = 600 张。
+基准：30 场 × 20 张 = 600 张。**未计入视频**，见 3.6——视频会推翻这张表的量级。
+
+### 磁盘布局：让「两份资源一起处理」成为目录的性质
+
+Live Photo 是静态图 + MOV + 配对标识三者一体。「删除 / 恢复 / 备份时始终一起处理」
+不该靠纪律，该靠布局让它结构上无法分开：
+
+```
+Media/<mediaId>/                  ← 删除 / 恢复 / 备份的最小单位是这个目录
+    original.<真实扩展名>          ← 不要一律叫 .heic，见下
+    live.mov                      ← 可选
+    thumb.jpg
+Trash/<mediaId>/                  ← 回收站 = 移动整个目录
+Caches/display/<mediaId>.jpg      ← 单独放，因为它可丢弃
+```
+
+删除 = 移动整个 `<mediaId>/`。原子性来自布局，不是一条要有人记住的规则。
+
+**原件命名不能一律 `.heic`**：用户会导入 JPEG / PNG / DNG / 编辑后的其他格式 / 视频。
+存 `original.<ext>` + `uti` + `mimeType`。连带影响：PNG 截图没有 MakerApple 字典，
+所以本节末尾那个「免权限指纹」的第一个字段会缺，得靠 captureDate + 像素尺寸兜。
+
+### CloudKit schema（记录粒度：每个媒体项一条）
+
+单条 CKRecord 的非 asset 字段总量上限 1MB。20 张 thumb × 55KB = 1.1MB 会撞上限，
+所以 thumb **不能**都塞进同一条票根 Record：
+
+```
+Show          id, title, date,
+              heroPalette, heroPaletteAlgoVersion, heroPaletteSourceMediaId?
+Media         id, showId(ref), sortIndex, kind(photo|video|livePhoto),
+              thumbData(~55KB), palette?, algoVersion,
+              uti, mimeType, originalExt, pixelWidth/Height, captureDate,
+              contentIdentifier?, hasLiveVideo(Bool)
+MediaOriginal id, mediaId(ref), asset(CKAsset), liveVideoAsset(CKAsset?)
+```
+
+`hasLiveVideo` 作为**元数据**有用（新设备上还没拉 MediaOriginal 时要知道值不值得拉），
+但 **LIVE 角标仍然只能读本地文件是否存在**，绝不能读这个字段——否则就把第 4 节警告过的
+那个 bug 放回来了。两件事必须分开。
 
 | 层 | 规格 | 600 张 | 性质 | 同步 |
 |---|---|---|---|---|
